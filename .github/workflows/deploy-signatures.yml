@@ -45,8 +45,6 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.GCP_SERVICE_ACCOUNT != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      GAMCFGDIR: ${{ runner.temp }}/gam-config
     steps:
       - uses: actions/checkout@v4
 
@@ -70,6 +68,9 @@ jobs:
           SA_EMAIL: ${{ vars.GCP_SERVICE_ACCOUNT }}
           SA_CLIENT_ID: ${{ vars.GCP_SERVICE_ACCOUNT_CLIENT_ID }}
         run: |
+          # GAM's config folder; later steps get it through GITHUB_ENV.
+          export GAMCFGDIR="$RUNNER_TEMP/gam-config"
+          echo "GAMCFGDIR=$GAMCFGDIR" >> "$GITHUB_ENV"
           mkdir -p "$GAMCFGDIR"
           project_id="${SA_EMAIL#*@}"; project_id="${project_id%%.*}"
           # A service account file with no private key: key_type "signjwt" makes GAM sign its
