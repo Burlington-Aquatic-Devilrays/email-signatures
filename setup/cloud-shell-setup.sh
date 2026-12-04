@@ -63,6 +63,7 @@ Manage Domain Wide Delegation > Add new:
   Client ID:    ${CLIENT_ID}
   OAuth scopes: https://www.googleapis.com/auth/gmail.settings.basic
 
-And share the roster Google Sheet with ${SA_EMAIL} as Viewer.
+And share the roster Google Sheet with ${SA_EMAIL} as Viewer,
+then add its ID as the repository *secret* ROSTER_SHEET_ID (Secrets tab, not Variables).
 ===============================================================
 EOF

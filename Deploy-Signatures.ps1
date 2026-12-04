@@ -58,6 +58,9 @@ function Convert-SheetValues($values) {
 }
 
 function Get-Roster {
+    if ($env:GITHUB_ACTIONS -eq 'true' -and -not $env:ROSTER_SHEET_ID) {
+        throw 'ROSTER_SHEET_ID is empty. Add it under Settings > Secrets and variables > Actions > Secrets.'
+    }
     if ($env:ROSTER_SHEET_ID) {
         if (-not $env:ROSTER_ACCESS_TOKEN) { throw 'ROSTER_SHEET_ID is set but ROSTER_ACCESS_TOKEN is not.' }
         # A range with no tab name means the first tab, so renaming the tab can't break the deploy.
@@ -72,6 +75,11 @@ function Get-Roster {
 }
 
 $roster = @(Get-Roster)
+# Remember each person's row in the roster (row 1 is the headers), so GitHub logs can name rows instead of addresses.
+for ($i = 0; $i -lt $roster.Count; $i++) { $roster[$i] | Add-Member -NotePropertyName RosterRow -NotePropertyValue ($i + 2) -Force }
+# Logs of a public repo's workflow runs are public: in GitHub Actions, print totals and row numbers, never addresses.
+$publicLog = $env:GITHUB_ACTIONS -eq 'true'
+function Hide-Addresses([string]$text) { $text -replace '[\w.+-]+@[\w-]+(\.[\w-]+)+', '<address>' }
 foreach ($col in 'Email', 'Name') {
     if ($roster -and -not $roster[0].PSObject.Properties[$col]) { throw "The roster has no '$col' column." }
 }
@@ -156,7 +164,8 @@ $assetBase = "$($config.AssetBaseUrl)".TrimEnd('/')
 $ok = 0; $failed = @()
 foreach ($u in $users) {
     $html = Render-Signature $u $assetBase
-    if ($html.Length -gt 10000) { $failed += "$($u.Email) (signature is $($html.Length) chars; Gmail's limit is 10,000)"; continue }
+    $who = if ($publicLog) { "roster row $($u.RosterRow)" } else { $u.Email }
+    if ($html.Length -gt 10000) { $failed += "$who (signature is $($html.Length) chars; Gmail's limit is 10,000)"; continue }
     $file = Join-Path (Join-Path $OutDir 'deploy') "$($u.Email).html"
     [IO.File]::WriteAllText($file, $html, $utf8)
 
@@ -165,8 +174,10 @@ foreach ($u in $users) {
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
 
-    if ($code -eq 0) { $ok++; Write-Host "OK      $($u.Email)" }
-    else { $failed += "$($u.Email): $($output -join ' ')"; Write-Host "FAILED  $($u.Email)" -ForegroundColor Red }
+    $detail = $output -join ' '
+    if ($publicLog) { $detail = Hide-Addresses $detail }
+    if ($code -eq 0) { $ok++; if (-not $publicLog) { Write-Host "OK      $who" } }
+    else { $failed += "${who}: $detail"; Write-Host "FAILED  $who" -ForegroundColor Red }
 }
 
 Write-Host "`nUpdated $ok of $($users.Count) signatures."

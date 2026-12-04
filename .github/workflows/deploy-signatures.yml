@@ -8,8 +8,9 @@
 #   GCP_WORKLOAD_IDENTITY_PROVIDER  projects/<number>/locations/global/workloadIdentityPools/github/providers/github-actions
 #   GCP_SERVICE_ACCOUNT             signature-bot@<project>.iam.gserviceaccount.com
 #   GCP_SERVICE_ACCOUNT_CLIENT_ID   the service account's numeric unique ID
+# (setup/cloud-shell-setup.sh prints these) and one repository secret (the Secrets tab), kept out of the public logs:
 #   ROSTER_SHEET_ID                 the ID in the roster Google Sheet's URL
-# setup/cloud-shell-setup.sh prints the first three.
+# The logs of this public repo's runs are public, so the script prints totals and roster row numbers, not addresses.
 
 name: Deploy email signatures
 
@@ -41,7 +42,7 @@ concurrency:
 jobs:
   deploy:
     # Skips (rather than fails) until the repository variables are set.
-    if: github.ref == 'refs/heads/main' && vars.GCP_SERVICE_ACCOUNT != '' && vars.ROSTER_SHEET_ID != ''
+    if: github.ref == 'refs/heads/main' && vars.GCP_SERVICE_ACCOUNT != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -93,7 +94,7 @@ jobs:
         shell: pwsh
         env:
           GAM_PATH: gam
-          ROSTER_SHEET_ID: ${{ vars.ROSTER_SHEET_ID }}
+          ROSTER_SHEET_ID: ${{ secrets.ROSTER_SHEET_ID }}
           ROSTER_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           ONLY: ${{ inputs.only }}
         run: ./Deploy-Signatures.ps1 -Apply -Only $env:ONLY
