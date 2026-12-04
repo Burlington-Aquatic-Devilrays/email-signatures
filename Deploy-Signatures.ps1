@@ -1,6 +1,11 @@
 <#
-Builds each user's Gmail signature from signature-template.html + signature-config.json + users.csv,
-and (with -Apply) pushes it to Gmail with GAM.
+Builds each user's Gmail signature from signature-template.html + signature-config.json + the roster,
+and (with -Apply) pushes it to Gmail with GAM. Works in Windows PowerShell 5.1 and PowerShell 7 (Linux).
+
+  The roster (Email, Name, Title, Volunteer, Phone, Skip) comes from:
+    - the "Roster" tab of a Google Sheet when ROSTER_SHEET_ID and ROSTER_ACCESS_TOKEN are set
+      (this is how the GitHub Actions workflow runs), otherwise
+    - users.csv next to this script (for running by hand on a PC with GAM set up).
 
   Preview only (writes out\preview.html, changes nothing in Gmail):
     powershell -ExecutionPolicy Bypass -File .\Deploy-Signatures.ps1
@@ -24,17 +29,56 @@ param(
     [string]$ConfigPath = (Join-Path $PSScriptRoot 'signature-config.json'),
     [string]$TemplatePath = (Join-Path $PSScriptRoot 'signature-template.html'),
     [string]$OutDir = (Join-Path $PSScriptRoot 'out'),
-    [string]$GamPath = (Join-Path $PSScriptRoot '..\GAM7\gam.exe')
+    [string]$GamPath = $env:GAM_PATH
 )
 $ErrorActionPreference = 'Stop'
-if (-not (Test-Path $GamPath)) { $GamPath = 'gam' }
+if (-not $GamPath) {
+    $localGam = [IO.Path]::Combine($PSScriptRoot, '..', 'GAM7', 'gam.exe')
+    $GamPath = if (Test-Path $localGam) { $localGam } else { 'gam' }
+}
 
 $utf8 = New-Object System.Text.UTF8Encoding $false
 $config = Get-Content $ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $template = [IO.File]::ReadAllText($TemplatePath, $utf8)
-$users = @(Import-Csv $UsersCsv | Where-Object { $_.Email -and $_.Skip -notmatch '^(y|yes|true|1)$' })
-if ($Only) { $users = @($users | Where-Object { $Only -contains $_.Email }) }
-if (-not $users) { throw 'No users selected (check users.csv, the Skip column, and -Only).' }
+
+# Turns the Sheets API "values" grid (first row = headers) into objects like Import-Csv gives.
+# The API leaves off empty cells at the end of a row, so missing cells become ''.
+function Convert-SheetValues($values) {
+    if (-not $values -or @($values).Count -lt 1) { return @() }
+    $headers = @($values[0] | ForEach-Object { "$_".Trim() })
+    foreach ($row in @($values | Select-Object -Skip 1)) {
+        $cells = @($row)
+        $obj = [ordered]@{}
+        for ($i = 0; $i -lt $headers.Count; $i++) {
+            if (-not $headers[$i]) { continue }
+            $obj[$headers[$i]] = if ($i -lt $cells.Count) { "$($cells[$i])".Trim() } else { '' }
+        }
+        [pscustomobject]$obj
+    }
+}
+
+function Get-Roster {
+    if ($env:ROSTER_SHEET_ID) {
+        if (-not $env:ROSTER_ACCESS_TOKEN) { throw 'ROSTER_SHEET_ID is set but ROSTER_ACCESS_TOKEN is not.' }
+        $range = if ($env:ROSTER_RANGE) { $env:ROSTER_RANGE } else { 'Roster' }
+        $uri = "https://sheets.googleapis.com/v4/spreadsheets/$($env:ROSTER_SHEET_ID)/values/$([uri]::EscapeDataString($range))"
+        $resp = Invoke-RestMethod -Uri $uri -Headers @{ Authorization = "Bearer $($env:ROSTER_ACCESS_TOKEN)" }
+        Write-Host "Roster: Google Sheet, tab '$range'"
+        return @(Convert-SheetValues $resp.values)
+    }
+    Write-Host "Roster: $UsersCsv"
+    return @(Import-Csv $UsersCsv)
+}
+
+$roster = @(Get-Roster)
+foreach ($col in 'Email', 'Name') {
+    if ($roster -and -not $roster[0].PSObject.Properties[$col]) { throw "The roster has no '$col' column." }
+}
+$users = @($roster | Where-Object { $_.Email -and $_.Skip -notmatch '^(y|yes|true|1)$' })
+# -Only accepts several addresses, or one string of addresses separated by commas/spaces (as the workflow passes them).
+$onlyList = @($Only | ForEach-Object { $_ -split '[,;\s]+' } | Where-Object { $_ })
+if ($onlyList) { $users = @($users | Where-Object { $onlyList -contains $_.Email }) }
+if (-not $users) { throw 'No users selected (check the roster, the Skip column, and -Only).' }
 
 $socials = @()
 if (-not $NoSocial) { $socials = @($config.Social | Where-Object { $_.Url }) }
@@ -112,7 +156,7 @@ $ok = 0; $failed = @()
 foreach ($u in $users) {
     $html = Render-Signature $u $assetBase
     if ($html.Length -gt 10000) { $failed += "$($u.Email) (signature is $($html.Length) chars; Gmail's limit is 10,000)"; continue }
-    $file = Join-Path $OutDir "deploy\$($u.Email).html"
+    $file = Join-Path (Join-Path $OutDir 'deploy') "$($u.Email).html"
     [IO.File]::WriteAllText($file, $html, $utf8)
 
     $ErrorActionPreference = 'Continue'
