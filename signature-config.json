@@ -1,0 +1,17 @@
+{
+  "OrgName": "Burlington Aquatic Devilrays",
+  "WebsiteLabel": "burlingtondevilrays.ca",
+  "WebsiteUrl": "https://www.burlingtondevilrays.ca",
+  "AccentColor": "#1c3f95",
+  "AssetBaseUrl": "https://burlington-aquatic-devilrays.github.io/email-signatures/assets",
+  "LogoFile": "logo-ray.png",
+  "LogoWidth": 110,
+  "LogoHeight": 52,
+  "Social": [
+    { "Network": "facebook",  "Url": "https://www.facebook.com/profile.php?id=61579276089238" },
+    { "Network": "instagram", "Url": "https://www.instagram.com/burldevilrays/" },
+    { "Network": "linkedin",  "Url": "" },
+    { "Network": "x",         "Url": "" },
+    { "Network": "tiktok",    "Url": "" }
+  ]
+}

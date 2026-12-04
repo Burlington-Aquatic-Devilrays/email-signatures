@@ -1,0 +1,5 @@
+# Rendered output; rebuilt by Deploy-Signatures.ps1
+out/
+
+# Volunteers' names and addresses; keep out of a public repo
+users.csv
