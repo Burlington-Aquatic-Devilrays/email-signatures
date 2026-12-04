@@ -75,6 +75,8 @@ jobs:
           project_id="${SA_EMAIL#*@}"; project_id="${project_id%%.*}"
           # A service account file with no private key: key_type "signjwt" makes GAM sign its
           # delegation requests through Google's IAM signJwt API using the credentials from the step above.
+          # us_scopes: ask only for the one scope this account is authorized for in the Admin console;
+          # by default GAM asks for every Gmail scope, and Google then refuses the whole request.
           jq -n --arg email "$SA_EMAIL" --arg id "$SA_CLIENT_ID" --arg project "$project_id" '{
             type: "service_account",
             project_id: $project,
@@ -86,7 +88,8 @@ jobs:
             token_uri: "https://oauth2.googleapis.com/token",
             auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
             client_x509_cert_url: ("https://www.googleapis.com/robot/v1/metadata/x509/" + ($email | @uri)),
-            key_type: "signjwt"
+            key_type: "signjwt",
+            us_scopes: { gmail: ["https://www.googleapis.com/auth/gmail.settings.basic"] }
           }' > "$GAMCFGDIR/oauth2service.json"
           # Delegated admin service account mode: GAM runs on the service account alone, with no
           # admin OAuth file (oauth2.txt). Signatures still go through domain-wide delegation.
