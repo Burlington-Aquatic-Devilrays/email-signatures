@@ -88,7 +88,11 @@ jobs:
             client_x509_cert_url: ("https://www.googleapis.com/robot/v1/metadata/x509/" + ($email | @uri)),
             key_type: "signjwt"
           }' > "$GAMCFGDIR/oauth2service.json"
-          gam config no_browser true save
+          # Delegated admin service account mode: GAM runs on the service account alone, with no
+          # admin OAuth file (oauth2.txt). Signatures still go through domain-wide delegation.
+          gam config no_browser true enable_dasa true \
+            admin_email executivevp@burlingtondevilrays.ca \
+            customer_id C00j3r088 domain burlingtondevilrays.ca save
           gam version
 
       - name: Deploy signatures

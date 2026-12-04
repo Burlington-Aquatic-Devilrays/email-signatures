@@ -67,7 +67,7 @@ function Get-Roster {
         $range = if ($env:ROSTER_RANGE) { $env:ROSTER_RANGE } else { 'A:Z' }
         $uri = "https://sheets.googleapis.com/v4/spreadsheets/$($env:ROSTER_SHEET_ID)/values/$([uri]::EscapeDataString($range))"
         $resp = Invoke-RestMethod -Uri $uri -Headers @{ Authorization = "Bearer $($env:ROSTER_ACCESS_TOKEN)" }
-        Write-Host "Roster: Google Sheet, tab '$range'"
+        Write-Host "Roster: Google Sheet ($(if ($env:ROSTER_RANGE) { "range $range" } else { 'first tab' }))"
         return @(Convert-SheetValues $resp.values)
     }
     Write-Host "Roster: $UsersCsv"
@@ -86,7 +86,12 @@ foreach ($col in 'Email', 'Name') {
 $users = @($roster | Where-Object { $_.Email -and $_.Skip -notmatch '^(y|yes|true|1)$' })
 # -Only accepts several addresses, or one string of addresses separated by commas/spaces (as the workflow passes them).
 $onlyList = @($Only | ForEach-Object { $_ -split '[,;\s]+' } | Where-Object { $_ })
-if ($onlyList) { $users = @($users | Where-Object { $onlyList -contains $_.Email }) }
+if ($onlyList) {
+    $users = @($users | Where-Object { $onlyList -contains $_.Email })
+    Write-Host "Limited to $($onlyList.Count) requested address(es); $($users.Count) found in the roster."
+} else {
+    Write-Host 'No address filter: every roster row not marked Skip.'
+}
 if (-not $users) { throw 'No users selected (check the roster, the Skip column, and -Only).' }
 
 $socials = @()
