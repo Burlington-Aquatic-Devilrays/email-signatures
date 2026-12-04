@@ -13,7 +13,7 @@ To change an image, add a new file and point `signature-config.json` at it.
 | --- | --- |
 | `signature-template.html` | The signature layout, with `{{Placeholders}}` |
 | `signature-config.json` | Club-wide details: name, website, colour, logo, social links, `AssetBaseUrl` |
-| `users.csv` | One row per account: Email, Name, Title, Phone, Skip. Not in git (personal data) |
+| `users.csv` | One row per account: Email, Name, Title, Volunteer (yes/no; no drops "(Volunteer)" after the title), Phone, Skip. Not in git (personal data) |
 | `Update-UserList.ps1` | Creates or refreshes `users.csv` from Google Workspace, keeping your edits |
 | `Deploy-Signatures.ps1` | Builds every signature; pushes them to Gmail with `-Apply` |
 | `Make-Logo.ps1` / `Make-Icons.ps1` | Rebuild the ray logo and the social icons in `assets/` |

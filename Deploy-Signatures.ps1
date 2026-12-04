@@ -42,7 +42,7 @@ if ($Apply -and $config.AssetBaseUrl -notmatch '^https://') {
     throw 'AssetBaseUrl in signature-config.json must be the public https address of the assets folder (logo + icons) before using -Apply.'
 }
 
-$networkNames = @{ facebook = 'Facebook'; instagram = 'Instagram'; linkedin = 'LinkedIn'; x = 'X'; tiktok = 'TikTok' }
+$networkNames = @{ website = 'Website'; facebook = 'Facebook'; instagram = 'Instagram'; linkedin = 'LinkedIn'; x = 'X'; tiktok = 'TikTok' }
 function Enc([string]$s) { [System.Net.WebUtility]::HtmlEncode($s) }
 
 function Render-Signature($user, [string]$assetBase) {
@@ -65,7 +65,12 @@ function Render-Signature($user, [string]$assetBase) {
         $socialRow = '<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:12px;"><tr>' + ($cells -join '') + '</tr></table>'
     }
 
-    $titleLine = if ($user.Title) { "$($user.Title), $($config.OrgName)" } else { $config.OrgName }
+    # "Title (Volunteer)" unless the Volunteer column says no; a blank title on a volunteer shows just "Volunteer".
+    $isVolunteer = $user.Volunteer -notmatch '^(n|no|false|0)$'
+    $titleLine = if ($user.Title -and $isVolunteer) { "$($user.Title) (Volunteer)" }
+                 elseif ($user.Title) { $user.Title }
+                 elseif ($isVolunteer) { 'Volunteer' }
+                 else { '' }
 
     $tokens = [ordered]@{
         WebsiteUrl  = Enc $config.WebsiteUrl

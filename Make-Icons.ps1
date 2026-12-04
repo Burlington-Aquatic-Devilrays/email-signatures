@@ -74,6 +74,16 @@ $c.G.DrawLine($heavy, 15, 14, 33, 34)
 $c.G.DrawLine($light, 33, 14, 15, 34)
 Save-Canvas $c 'x'
 
+# Website: globe in the club's brand blue
+$c = New-Canvas '#1c3f95'
+$pen = New-Object System.Drawing.Pen $c.Color, 2.5
+$c.G.DrawEllipse($pen, 13, 13, 22, 22)                    # outline
+$c.G.DrawEllipse($pen, 19, 13, 10, 22)                    # meridian
+$c.G.DrawLine($pen, 13, 24, 35, 24)                       # equator
+$c.G.DrawLine($pen, 15.5, 18, 32.5, 18)                   # upper latitude
+$c.G.DrawLine($pen, 15.5, 30, 32.5, 30)                   # lower latitude
+Save-Canvas $c 'website'
+
 # TikTok: music-note style mark
 $c = New-Canvas '#000000'
 $pen = New-Object System.Drawing.Pen $c.Color, 3.5
