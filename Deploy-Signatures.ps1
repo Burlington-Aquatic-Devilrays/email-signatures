@@ -3,7 +3,7 @@ Builds each user's Gmail signature from signature-template.html + signature-conf
 and (with -Apply) pushes it to Gmail with GAM. Works in Windows PowerShell 5.1 and PowerShell 7 (Linux).
 
   The roster (Email, Name, Title, Volunteer, Phone, Skip) comes from:
-    - the "Roster" tab of a Google Sheet when ROSTER_SHEET_ID and ROSTER_ACCESS_TOKEN are set
+    - the first tab of a Google Sheet when ROSTER_SHEET_ID and ROSTER_ACCESS_TOKEN are set
       (this is how the GitHub Actions workflow runs), otherwise
     - users.csv next to this script (for running by hand on a PC with GAM set up).
 
@@ -60,7 +60,8 @@ function Convert-SheetValues($values) {
 function Get-Roster {
     if ($env:ROSTER_SHEET_ID) {
         if (-not $env:ROSTER_ACCESS_TOKEN) { throw 'ROSTER_SHEET_ID is set but ROSTER_ACCESS_TOKEN is not.' }
-        $range = if ($env:ROSTER_RANGE) { $env:ROSTER_RANGE } else { 'Roster' }
+        # A range with no tab name means the first tab, so renaming the tab can't break the deploy.
+        $range = if ($env:ROSTER_RANGE) { $env:ROSTER_RANGE } else { 'A:Z' }
         $uri = "https://sheets.googleapis.com/v4/spreadsheets/$($env:ROSTER_SHEET_ID)/values/$([uri]::EscapeDataString($range))"
         $resp = Invoke-RestMethod -Uri $uri -Headers @{ Authorization = "Bearer $($env:ROSTER_ACCESS_TOKEN)" }
         Write-Host "Roster: Google Sheet, tab '$range'"

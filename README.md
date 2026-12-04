@@ -15,7 +15,8 @@ A GitHub Actions workflow (`.github/workflows/deploy-signatures.yml`) pushes eve
 - whenever the template, config or script changes on `main`;
 - on demand: **Actions > Deploy email signatures > Run workflow** (optionally for a few addresses only).
 
-The **roster** is the `Roster` tab of a Google Sheet in the club's Google Drive, with the columns
+The **roster** is the first tab of the *Email Signature Roster* Google Sheet in the *BAD Board - Restricted*
+shared drive, with the columns
 `Email, Name, Title, Volunteer, Phone, Skip`:
 
 - **Volunteer:** `no` drops "(Volunteer)" after the title.
